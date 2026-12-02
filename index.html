@@ -200,7 +200,7 @@
     <div class="block">
       <button class="btn danger" style="width:100%" id="btnReset">🗑️ Effacer toutes les données</button>
     </div>
-    <p class="hint">Frais de route · v1.1</p>
+    <p class="hint">Frais de route · v1.2</p>
   </section>
 </main>
 
@@ -469,7 +469,7 @@
   $('btnJpg').onclick = async () => {
     if (needName()) return;
     const blob = await jpegBlob(drawSheet(viewMonth.y, viewMonth.m));
-    await shareOrDownload(blob, fileBase()+'.jpg', 'image/jpeg');
+    download(blob, fileBase()+'.jpg'); toast('Image enregistrée dans Téléchargements');
   };
   $('btnPdf').onclick = async () => {
     if (needName()) return;
