@@ -1,0 +1,532 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b1220">
+<title>Frais de route</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+  :root{
+    --bg:#0b1220; --card:#121b2e; --card2:#18243b; --line:#24324d;
+    --txt:#e8eefb; --mut:#8a9bbd; --acc:#9db8e0; --acc2:#7aa2d8;
+    --ok:#7ee2a8; --okbg:#0f3d24; --warn:#ffb86b;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;height:100%;background:var(--bg);color:var(--txt);
+    font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+  body{padding-bottom:calc(76px + env(safe-area-inset-bottom))}
+  header{padding:calc(14px + env(safe-area-inset-top)) 18px 10px;
+    display:flex;align-items:center;justify-content:space-between}
+  header h1{font-size:17px;margin:0;color:var(--acc);letter-spacing:.3px}
+  header .who{font-size:13px;color:var(--mut)}
+  main{padding:0 16px;max-width:560px;margin:0 auto}
+  .page{display:none}.page.on{display:block}
+
+  /* Jour */
+  .daynav{display:flex;align-items:center;justify-content:space-between;
+    background:var(--card);border:1px solid var(--line);border-radius:18px;padding:10px;margin-top:6px}
+  .daynav button{width:48px;height:48px;border-radius:14px;border:0;background:var(--card2);
+    color:var(--txt);font-size:24px}
+  .daylabel{text-align:center}
+  .daylabel .d1{font-size:20px;font-weight:700;text-transform:capitalize}
+  .daylabel .d2{font-size:13px;color:var(--mut);margin-top:2px}
+  .daylabel .tag{display:inline-block;margin-top:5px;font-size:12px;padding:2px 10px;border-radius:20px;
+    background:var(--okbg);color:var(--ok)}
+  .daylabel .tag.other{background:#3a2a12;color:var(--warn)}
+  .block{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;margin-top:14px}
+  .block h2{margin:0 0 12px;font-size:16px;color:var(--acc);font-weight:600}
+  .seg{display:grid;gap:10px}
+  .seg.c3{grid-template-columns:repeat(3,1fr)} .seg.c2{grid-template-columns:repeat(2,1fr)}
+  .seg button{height:74px;border-radius:16px;border:2px solid var(--line);background:var(--card2);
+    color:var(--txt);font-size:30px;font-weight:700;transition:all .12s}
+  .seg button small{display:block;font-size:12px;font-weight:500;color:var(--mut)}
+  .seg button.sel{background:var(--okbg);border-color:var(--ok);color:var(--ok)}
+  .seg button.sel small{color:var(--ok)}
+  .seg button.sel.zero{background:#1d2a44;border-color:var(--acc2);color:var(--acc)}
+  .seg button.sel.zero small{color:var(--acc)}
+  input[type=text],input[type=email]{width:100%;padding:14px;border-radius:12px;border:1px solid var(--line);
+    background:var(--card2);color:var(--txt);font-size:16px;outline:none}
+  input:focus{border-color:var(--acc2)}
+  .saved{text-align:center;font-size:13px;color:var(--ok);height:18px;margin-top:10px;opacity:0;transition:opacity .3s}
+  .saved.on{opacity:1}
+  .monthsum{display:flex;gap:10px;margin-top:6px}
+  .monthsum div{flex:1;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px;text-align:center}
+  .monthsum b{display:block;font-size:24px;color:var(--ok)}
+  .monthsum span{font-size:12px;color:var(--mut)}
+  .gotoday{display:block;margin:12px auto 0;border:0;background:none;color:var(--acc);font-size:14px;text-decoration:underline}
+
+  /* Mois */
+  .monthnav{display:flex;align-items:center;justify-content:space-between;margin-top:6px}
+  .monthnav button{width:44px;height:44px;border-radius:12px;border:0;background:var(--card);color:var(--txt);font-size:22px}
+  .monthnav .t{font-size:19px;font-weight:700;text-transform:capitalize}
+  table{width:100%;border-collapse:collapse;margin-top:12px;font-size:14px;background:var(--card);
+    border-radius:14px;overflow:hidden}
+  th{background:var(--acc);color:#0b1220;font-size:12px;padding:8px 4px}
+  td{padding:9px 5px;border-top:1px solid var(--line);text-align:center}
+  td.obs{text-align:left;color:var(--mut);font-size:12px;max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  tr.we td{background:#0f1626;color:var(--mut)}
+  tr.today td{outline:none;background:#1d2a44}
+  td.v{font-weight:700}
+  td.v.pos{background:var(--okbg)!important;color:var(--ok)}
+  tfoot td{font-weight:800;background:var(--card2);color:var(--acc);border-top:2px solid var(--acc)}
+  .actions{display:grid;gap:10px;margin-top:16px}
+  .btn{height:54px;border-radius:14px;border:0;font-size:16px;font-weight:600;
+    background:var(--card2);color:var(--txt);border:1px solid var(--line)}
+  .btn.main{background:var(--acc);color:#0b1220;border:0}
+  .row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .hint{font-size:12px;color:var(--mut);text-align:center;margin:10px 0 0}
+
+  /* Réglages */
+  label{display:block;font-size:13px;color:var(--mut);margin:12px 0 6px}
+  label:first-of-type{margin-top:0}
+  .danger{color:#ff8c8c}
+
+  nav{position:fixed;left:0;right:0;bottom:0;background:#0d1526;border-top:1px solid var(--line);
+    display:grid;grid-template-columns:repeat(3,1fr);padding-bottom:env(safe-area-inset-bottom);z-index:5}
+  nav button{background:none;border:0;color:var(--mut);height:64px;font-size:12px}
+  nav button i{display:block;font-style:normal;font-size:22px;margin-bottom:2px}
+  nav button.on{color:var(--acc)}
+  .toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#24324d;color:var(--txt);
+    padding:10px 16px;border-radius:12px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .3s;z-index:9;
+    max-width:90%;text-align:center}
+  .toast.on{opacity:1}
+  .preview{width:100%;margin-top:14px;border-radius:10px;border:1px solid var(--line);display:none}
+</style>
+</head>
+<body>
+<header>
+  <h1>🚚 Frais de route</h1>
+  <div class="who" id="who"></div>
+</header>
+
+<main>
+  <!-- PAGE JOUR -->
+  <section class="page on" id="p-jour">
+    <div class="daynav">
+      <button id="prevDay" aria-label="Jour précédent">‹</button>
+      <div class="daylabel">
+        <div class="d1" id="dLabel"></div>
+        <div class="d2" id="dSub"></div>
+        <span class="tag" id="dTag"></span>
+      </div>
+      <button id="nextDay" aria-label="Jour suivant">›</button>
+    </div>
+
+    <div class="block">
+      <h2>🍽️ Paniers repas</h2>
+      <div class="seg c3" id="segP">
+        <button data-v="0">0<small>aucun</small></button>
+        <button data-v="1">1<small>panier</small></button>
+        <button data-v="2">2<small>paniers</small></button>
+      </div>
+    </div>
+
+    <div class="block">
+      <h2>🛏️ Découché</h2>
+      <div class="seg c2" id="segD">
+        <button data-v="0">Non<small>0</small></button>
+        <button data-v="1">Oui<small>1</small></button>
+      </div>
+    </div>
+
+    <div class="block">
+      <h2>📍 Destination / observation <span style="color:var(--mut);font-weight:400;font-size:12px">(facultatif)</span></h2>
+      <input type="text" id="obs" placeholder="ex : Aéroport BDX soir" autocomplete="off">
+    </div>
+    <div class="saved" id="saved">✓ Enregistré</div>
+
+    <div class="monthsum">
+      <div><b id="sumP">0</b><span id="sumPl">paniers ce mois</span></div>
+      <div><b id="sumD">0</b><span id="sumDl">découchés</span></div>
+    </div>
+    <button class="gotoday" id="goToday" style="display:none">↩ Revenir à aujourd'hui</button>
+  </section>
+
+  <!-- PAGE MOIS -->
+  <section class="page" id="p-mois">
+    <div class="monthnav">
+      <button id="prevMonth">‹</button>
+      <div class="t" id="mLabel"></div>
+      <button id="nextMonth">›</button>
+    </div>
+    <table>
+      <thead><tr><th>Date</th><th>Jour</th><th>Paniers</th><th>Découché</th><th>Obs.</th></tr></thead>
+      <tbody id="mBody"></tbody>
+      <tfoot><tr><td colspan="2">TOTAL</td><td id="tP">0</td><td id="tD">0</td><td></td></tr></tfoot>
+    </table>
+    <p class="hint">Touchez une ligne pour modifier ce jour.</p>
+
+    <div class="actions">
+      <button class="btn main" id="btnShare">📤 Envoyer à la compta (PDF)</button>
+      <div class="row2">
+        <button class="btn" id="btnJpg">🖼️ Image JPG</button>
+        <button class="btn" id="btnPdf">📄 Fichier PDF</button>
+      </div>
+      <button class="btn" id="btnPreview">👁️ Aperçu du tableau</button>
+    </div>
+    <img class="preview" id="preview" alt="Aperçu">
+  </section>
+
+  <!-- PAGE RÉGLAGES -->
+  <section class="page" id="p-reglages">
+    <div class="block">
+      <h2>👤 Informations du tableau</h2>
+      <label for="sNom">Nom</label>
+      <input type="text" id="sNom" data-k="nom" autocomplete="family-name">
+      <label for="sPrenom">Prénom</label>
+      <input type="text" id="sPrenom" data-k="prenom" autocomplete="given-name">
+      <label for="sEnt">Entreprise</label>
+      <input type="text" id="sEnt" data-k="entreprise" autocomplete="organization">
+      <label for="sTitre">Titre du document</label>
+      <input type="text" id="sTitre" data-k="titre" placeholder="FRAIS DE ROUTE">
+      <label for="sMail">E-mail de la compta (pour le message d'envoi)</label>
+      <input type="email" id="sMail" data-k="mail" placeholder="compta@entreprise.fr">
+    </div>
+
+    <div class="block">
+      <h2>💾 Sauvegarde</h2>
+      <p style="font-size:13px;color:var(--mut);margin:0 0 12px">Les données restent sur ce téléphone. Faites une sauvegarde de temps en temps (avant de changer de téléphone, par exemple).</p>
+      <div class="row2">
+        <button class="btn" id="btnBackup">⬇️ Exporter</button>
+        <button class="btn" id="btnRestore">⬆️ Importer</button>
+      </div>
+      <input type="file" id="fileRestore" accept="application/json,.json" style="display:none">
+    </div>
+
+    <div class="block">
+      <button class="btn danger" style="width:100%" id="btnReset">🗑️ Effacer toutes les données</button>
+    </div>
+    <p class="hint">Frais de route · v1.0</p>
+  </section>
+</main>
+
+<nav>
+  <button data-p="jour" class="on"><i>📅</i>Aujourd'hui</button>
+  <button data-p="mois"><i>📊</i>Tableau du mois</button>
+  <button data-p="reglages"><i>⚙️</i>Réglages</button>
+</nav>
+<div class="toast" id="toast"></div>
+
+<script>
+(() => {
+  const KEY = 'fraisDeRoute_v1';
+  const MOIS = ['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
+  const JOURS = ['dimanche','lundi','mardi','mercredi','jeudi','vendredi','samedi'];
+  const JC = ['Dim','Lun','Mar','Mer','Jeu','Ven','Sam'];
+  const $ = id => document.getElementById(id);
+
+  // ---------- Données ----------
+  let db;
+  try { db = JSON.parse(localStorage.getItem(KEY)) || {}; } catch(e){ db = {}; }
+  db.settings = Object.assign({nom:'',prenom:'',entreprise:'',titre:'FRAIS DE ROUTE',mail:''}, db.settings||{});
+  db.days = db.days || {};
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(db)); } catch(e){ toast('⚠️ Impossible d\'enregistrer'); } };
+  if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(()=>{});
+
+  const pad = n => String(n).padStart(2,'0');
+  const keyOf = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+  const fromKey = k => { const [y,m,d] = k.split('-').map(Number); return new Date(y,m-1,d); };
+  const todayKey = () => keyOf(new Date());
+  const getDay = k => db.days[k] || {p:0,d:0,o:''};
+  const setDay = (k, patch) => {
+    const v = Object.assign({}, getDay(k), patch);
+    if (!v.p && !v.d && !v.o) delete db.days[k]; else db.days[k] = v;
+    save();
+  };
+  const daysIn = (y,m) => new Date(y,m+1,0).getDate();
+  const monthTotals = (y,m) => {
+    let p=0,d=0;
+    for (let i=1;i<=daysIn(y,m);i++){ const v = getDay(`${y}-${pad(m+1)}-${pad(i)}`); p+=v.p||0; d+=v.d||0; }
+    return {p,d};
+  };
+  const fullName = () => [db.settings.nom.toUpperCase(), db.settings.prenom].filter(Boolean).join(' ');
+
+  // ---------- Toast ----------
+  let tt;
+  function toast(msg){ const t=$('toast'); t.textContent=msg; t.classList.add('on'); clearTimeout(tt); tt=setTimeout(()=>t.classList.remove('on'),2200); }
+
+  // ---------- Navigation ----------
+  let page = 'jour';
+  document.querySelectorAll('nav button').forEach(b => b.onclick = () => show(b.dataset.p));
+  function show(p){
+    page = p;
+    document.querySelectorAll('.page').forEach(s => s.classList.toggle('on', s.id === 'p-'+p));
+    document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.p === p));
+    if (p==='jour') renderDay(); if (p==='mois') renderMonth(); if (p==='reglages') renderSettings();
+    window.scrollTo(0,0);
+  }
+
+  // ---------- Page Jour ----------
+  let viewKey = todayKey();
+  let lastToday = todayKey();
+
+  function renderDay(){
+    const d = fromKey(viewKey), v = getDay(viewKey), isToday = viewKey === todayKey();
+    $('dLabel').textContent = `${JOURS[d.getDay()]} ${d.getDate()}`;
+    $('dSub').textContent = `${MOIS[d.getMonth()]} ${d.getFullYear()}`;
+    const tag = $('dTag');
+    tag.textContent = isToday ? "Aujourd'hui" : (viewKey < todayKey() ? 'Jour passé' : 'Jour à venir');
+    tag.className = 'tag' + (isToday ? '' : ' other');
+    $('goToday').style.display = isToday ? 'none' : 'block';
+    selSeg('segP', v.p||0); selSeg('segD', v.d||0);
+    if (document.activeElement !== $('obs')) $('obs').value = v.o || '';
+    const t = monthTotals(d.getFullYear(), d.getMonth());
+    $('sumP').textContent = t.p; $('sumD').textContent = t.d;
+    $('sumPl').textContent = `paniers en ${MOIS[d.getMonth()]}`; $('sumDl').textContent = `découchés en ${MOIS[d.getMonth()]}`;
+    $('who').textContent = fullName();
+  }
+  function selSeg(id, val){
+    document.querySelectorAll('#'+id+' button').forEach(b => {
+      const on = Number(b.dataset.v) === val;
+      b.classList.toggle('sel', on); b.classList.toggle('zero', on && val === 0);
+    });
+  }
+  function flashSaved(){ const s=$('saved'); s.classList.add('on'); clearTimeout(s._t); s._t=setTimeout(()=>s.classList.remove('on'),1200); }
+  document.querySelectorAll('#segP button').forEach(b => b.onclick = () => { setDay(viewKey,{p:Number(b.dataset.v)}); renderDay(); flashSaved(); vib(); });
+  document.querySelectorAll('#segD button').forEach(b => b.onclick = () => { setDay(viewKey,{d:Number(b.dataset.v)}); renderDay(); flashSaved(); vib(); });
+  $('obs').addEventListener('input', e => { setDay(viewKey,{o:e.target.value.trim() ? e.target.value : ''}); });
+  $('obs').addEventListener('change', () => { flashSaved(); renderDay(); });
+  const shiftDay = n => { const d = fromKey(viewKey); d.setDate(d.getDate()+n); viewKey = keyOf(d); renderDay(); };
+  $('prevDay').onclick = () => shiftDay(-1);
+  $('nextDay').onclick = () => shiftDay(1);
+  $('goToday').onclick = () => { viewKey = todayKey(); renderDay(); };
+  function vib(){ if (navigator.vibrate) navigator.vibrate(15); }
+
+  // Passage automatique au jour suivant à minuit
+  function checkMidnight(){
+    const t = todayKey();
+    if (t !== lastToday){
+      if (viewKey === lastToday) viewKey = t;   // on suivait "aujourd'hui" → on passe au nouveau jour
+      const old = fromKey(lastToday);
+      if (viewMonth.y === old.getFullYear() && viewMonth.m === old.getMonth()) { const n = new Date(); viewMonth = {y:n.getFullYear(), m:n.getMonth()}; }
+      lastToday = t;
+      if (page==='jour') renderDay(); if (page==='mois') renderMonth();
+    }
+  }
+  setInterval(checkMidnight, 15000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) checkMidnight(); });
+
+  // ---------- Page Mois ----------
+  const now = new Date();
+  let viewMonth = {y:now.getFullYear(), m:now.getMonth()};
+  function renderMonth(){
+    const {y,m} = viewMonth;
+    $('mLabel').textContent = `${MOIS[m]} ${y}`;
+    const tb = $('mBody'); tb.innerHTML = '';
+    const tk = todayKey();
+    for (let i=1;i<=daysIn(y,m);i++){
+      const k = `${y}-${pad(m+1)}-${pad(i)}`, d = new Date(y,m,i), v = getDay(k), we = d.getDay()===0||d.getDay()===6;
+      const tr = document.createElement('tr');
+      if (we) tr.className = 'we'; if (k===tk) tr.className += ' today';
+      tr.innerHTML = `<td>${pad(i)}/${pad(m+1)}</td><td>${JC[d.getDay()]}</td>`+
+        `<td class="v ${v.p?'pos':''}">${v.p||''}</td><td class="v ${v.d?'pos':''}">${v.d||''}</td><td class="obs"></td>`;
+      tr.querySelector('.obs').textContent = v.o || '';
+      tr.onclick = () => { viewKey = k; show('jour'); };
+      tb.appendChild(tr);
+    }
+    const t = monthTotals(y,m); $('tP').textContent = t.p; $('tD').textContent = t.d;
+    $('preview').style.display = 'none';
+  }
+  $('prevMonth').onclick = () => { let {y,m}=viewMonth; m--; if(m<0){m=11;y--;} viewMonth={y,m}; renderMonth(); };
+  $('nextMonth').onclick = () => { let {y,m}=viewMonth; m++; if(m>11){m=0;y++;} viewMonth={y,m}; renderMonth(); };
+
+  // ---------- Génération du tableau (canvas A4) ----------
+  function drawSheet(y, m){
+    const W=1240, H=1754, M=60, CW=W-2*M;
+    const c = document.createElement('canvas'); c.width=W; c.height=H;
+    const g = c.getContext('2d');
+    const F = 'Arial, Helvetica, Roboto, sans-serif';
+    const BLUE='#9DB8E0', BLUE2='#C9D8EE', DARK='#1b2436', GRID='#9aa7bd', GREEN='#d6f0dc', GREENT='#11632f', WE='#f1f3f7';
+    g.fillStyle='#fff'; g.fillRect(0,0,W,H);
+    g.textBaseline='middle';
+
+    const titre = (db.settings.titre || 'FRAIS DE ROUTE').toUpperCase();
+    let yy = M;
+    // Titre
+    g.fillStyle=BLUE; g.fillRect(M,yy,CW,96);
+    g.fillStyle=DARK; g.font=`bold 42px ${F}`; g.textAlign='center';
+    g.fillText(`${titre} - ${MOIS[m].toUpperCase()} ${y}`, W/2, yy+50);
+    yy += 96;
+    // Sous-titre
+    g.fillStyle=BLUE2; g.fillRect(M,yy,CW,62);
+    const parts = [];
+    parts.push('Conducteur : ' + (fullName() || '—'));
+    if (db.settings.entreprise) parts.push('Entreprise : ' + db.settings.entreprise);
+    g.fillStyle=DARK; g.font=`italic 26px ${F}`;
+    g.fillText(fit(g, parts.join('   |   '), CW-30), W/2, yy+32);
+    yy += 62 + 24;
+
+    // Colonnes
+    const cols = [
+      {t:'Date', w:200}, {t:'Jour', w:120}, {t:'Paniers repas', w:200}, {t:'Découchés', w:190}, {t:'Observations / Destination', w:CW-710}
+    ];
+    let x = M; cols.forEach(cc => { cc.x = x; x += cc.w; });
+    // En-tête
+    const HH = 64;
+    g.fillStyle=BLUE; g.fillRect(M,yy,CW,HH);
+    g.fillStyle=DARK; g.font=`bold 25px ${F}`;
+    cols.forEach(cc => g.fillText(cc.t, cc.x+cc.w/2, yy+HH/2+1));
+    const tableTop = yy; yy += HH;
+
+    const n = daysIn(y,m);
+    const RH = Math.min(44, Math.floor((H - yy - 190) / n));
+    for (let i=1;i<=n;i++){
+      const d = new Date(y,m,i), v = getDay(`${y}-${pad(m+1)}-${pad(i)}`), we = d.getDay()===0||d.getDay()===6;
+      if (we){ g.fillStyle=WE; g.fillRect(M,yy,CW,RH); }
+      if (v.p){ g.fillStyle=GREEN; g.fillRect(cols[2].x,yy,cols[2].w,RH); }
+      if (v.d){ g.fillStyle=GREEN; g.fillRect(cols[3].x,yy,cols[3].w,RH); }
+      const cy = yy + RH/2 + 1;
+      g.textAlign='center'; g.fillStyle = we ? '#5d6b85' : DARK;
+      g.font=`23px ${F}`; g.fillText(`${pad(i)}/${pad(m+1)}/${y}`, cols[0].x+cols[0].w/2, cy);
+      g.font=`${we?'bold ':''}23px ${F}`; g.fillText(JC[d.getDay()], cols[1].x+cols[1].w/2, cy);
+      g.font=`bold 25px ${F}`; g.fillStyle=GREENT;
+      if (v.p) g.fillText(String(v.p), cols[2].x+cols[2].w/2, cy);
+      if (v.d) g.fillText(String(v.d), cols[3].x+cols[3].w/2, cy);
+      if (v.o){ g.textAlign='left'; g.fillStyle=DARK; let fs=21; g.font=`${fs}px ${F}`; while (fs>15 && g.measureText(v.o).width > cols[4].w-24){ fs--; g.font=`${fs}px ${F}`; } g.fillText(fit(g, v.o, cols[4].w-24), cols[4].x+12, cy); }
+      yy += RH;
+      g.strokeStyle='#d5dbe6'; g.lineWidth=1; line(g, M, yy, M+CW, yy);
+    }
+    // Total
+    const t = monthTotals(y,m), TH = 66;
+    g.fillStyle=BLUE; g.fillRect(M,yy,CW,TH);
+    g.fillStyle=DARK; g.textAlign='center'; g.font=`bold 27px ${F}`;
+    g.fillText(`TOTAL ${MOIS[m].toUpperCase()}`, M+(cols[0].w+cols[1].w)/2, yy+TH/2+1);
+    g.font=`bold 32px ${F}`;
+    g.fillText(String(t.p), cols[2].x+cols[2].w/2, yy+TH/2+1);
+    g.fillText(String(t.d), cols[3].x+cols[3].w/2, yy+TH/2+1);
+    const tableBottom = yy + TH;
+    // Grille verticale + cadre
+    g.strokeStyle=GRID; g.lineWidth=1.5;
+    cols.slice(1).forEach((cc,i) => line(g, cc.x, tableTop, cc.x, i===0 ? tableBottom-TH : tableBottom));
+    g.lineWidth=2.5; g.strokeRect(M, tableTop, CW, tableBottom-tableTop);
+    line(g, M, tableTop+HH, M+CW, tableTop+HH); line(g, M, tableBottom-TH, M+CW, tableBottom-TH);
+
+    // Pied
+    yy = tableBottom + 44;
+    g.textAlign='left'; g.fillStyle=DARK; g.font=`bold 25px ${F}`;
+    g.fillText(`Paniers repas : ${t.p}     Découchés : ${t.d}`, M, yy);
+    g.textAlign='right'; g.fillStyle='#6b778c'; g.font=`20px ${F}`;
+    const gen = new Date();
+    g.fillText(`Document généré le ${pad(gen.getDate())}/${pad(gen.getMonth()+1)}/${gen.getFullYear()}`, M+CW, yy);
+    return c;
+  }
+  function line(g,x1,y1,x2,y2){ g.beginPath(); g.moveTo(x1,y1); g.lineTo(x2,y2); g.stroke(); }
+  function fit(g, s, max){ if (g.measureText(s).width <= max) return s; while (s.length && g.measureText(s+'…').width > max) s = s.slice(0,-1); return s+'…'; }
+
+  // ---------- Export ----------
+  const strip = s => s.normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^A-Za-z0-9-]+/g,'_').replace(/^_+|_+$/g,'');
+  function fileBase(){
+    const {y,m} = viewMonth;
+    const nm = strip([db.settings.nom.toUpperCase(), db.settings.prenom].filter(Boolean).join('_'));
+    return `Frais_de_route_${strip(MOIS[m])}_${y}${nm?'_'+nm:''}`;
+  }
+  const jpegBlob = c => new Promise(r => c.toBlob(r, 'image/jpeg', 0.93));
+
+  async function makePdf(canvas){
+    const jpg = new Uint8Array(await (await jpegBlob(canvas)).arrayBuffer());
+    const enc = new TextEncoder(), parts = [], offs = []; let len = 0;
+    const push = x => { const b = typeof x === 'string' ? enc.encode(x) : x; parts.push(b); len += b.length; };
+    push('%PDF-1.4\n'); push(new Uint8Array([37,226,227,207,211,10]));
+    const PW = 595.28, PH = 841.89;
+    offs[1]=len; push('1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n');
+    offs[2]=len; push('2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n');
+    offs[3]=len; push(`3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${PW} ${PH}] /Resources << /XObject << /Im0 4 0 R >> >> /Contents 5 0 R >>\nendobj\n`);
+    offs[4]=len; push(`4 0 obj\n<< /Type /XObject /Subtype /Image /Width ${canvas.width} /Height ${canvas.height} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${jpg.length} >>\nstream\n`);
+    push(jpg); push('\nendstream\nendobj\n');
+    const content = `q\n${PW} 0 0 ${PH} 0 0 cm\n/Im0 Do\nQ\n`;
+    offs[5]=len; push(`5 0 obj\n<< /Length ${content.length} >>\nstream\n${content}endstream\nendobj\n`);
+    const xref = len;
+    push('xref\n0 6\n0000000000 65535 f \n');
+    for (let i=1;i<=5;i++) push(String(offs[i]).padStart(10,'0') + ' 00000 n \n');
+    push(`trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`);
+    return new Blob(parts, {type:'application/pdf'});
+  }
+
+  function download(blob, name){
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  }
+  async function shareOrDownload(blob, name, type){
+    const file = new File([blob], name, {type});
+    const {y,m} = viewMonth, t = monthTotals(y,m);
+    const text = `Bonjour,\n\nVeuillez trouver ci-joint mes frais de route de ${MOIS[m]} ${y} : ${t.p} panier(s) repas et ${t.d} découché(s).\n\nCordialement,\n${[db.settings.prenom, db.settings.nom.toUpperCase()].filter(Boolean).join(' ')}`;
+    if (navigator.canShare && navigator.canShare({files:[file]})){
+      try { await navigator.share({files:[file], title:`Frais de route ${MOIS[m]} ${y}`, text}); return; }
+      catch(e){ if (e.name === 'AbortError') return; }
+    }
+    download(blob, name); toast('Fichier enregistré dans Téléchargements');
+  }
+  function needName(){
+    if (!db.settings.nom && !db.settings.prenom){ toast('Renseignez votre nom dans Réglages'); show('reglages'); return true; }
+    return false;
+  }
+
+  $('btnJpg').onclick = async () => {
+    if (needName()) return;
+    const blob = await jpegBlob(drawSheet(viewMonth.y, viewMonth.m));
+    await shareOrDownload(blob, fileBase()+'.jpg', 'image/jpeg');
+  };
+  $('btnPdf').onclick = async () => {
+    if (needName()) return;
+    const blob = await makePdf(drawSheet(viewMonth.y, viewMonth.m));
+    download(blob, fileBase()+'.pdf'); toast('PDF enregistré dans Téléchargements');
+  };
+  $('btnShare').onclick = async () => {
+    if (needName()) return;
+    const blob = await makePdf(drawSheet(viewMonth.y, viewMonth.m));
+    await shareOrDownload(blob, fileBase()+'.pdf', 'application/pdf');
+  };
+  $('btnPreview').onclick = () => {
+    const img = $('preview');
+    img.src = drawSheet(viewMonth.y, viewMonth.m).toDataURL('image/jpeg', 0.85);
+    img.style.display = 'block'; img.scrollIntoView({behavior:'smooth'});
+  };
+
+  // ---------- Réglages ----------
+  function renderSettings(){
+    document.querySelectorAll('#p-reglages input[data-k]').forEach(i => i.value = db.settings[i.dataset.k] || '');
+  }
+  document.querySelectorAll('#p-reglages input[data-k]').forEach(i => {
+    i.addEventListener('input', () => { db.settings[i.dataset.k] = i.value.trim(); save(); $('who').textContent = fullName(); });
+  });
+  $('btnBackup').onclick = () => {
+    const blob = new Blob([JSON.stringify(db, null, 1)], {type:'application/json'});
+    download(blob, `sauvegarde_frais_de_route_${todayKey()}.json`); toast('Sauvegarde exportée');
+  };
+  $('btnRestore').onclick = () => $('fileRestore').click();
+  $('fileRestore').onchange = async e => {
+    const f = e.target.files[0]; if (!f) return;
+    try {
+      const d = JSON.parse(await f.text());
+      if (!d.days) throw 0;
+      if (!confirm('Remplacer les données actuelles par cette sauvegarde ?')) return;
+      db = {settings:Object.assign({}, db.settings, d.settings||{}), days:d.days}; save();
+      renderSettings(); toast('Sauvegarde importée ✓');
+    } catch(err){ toast('Fichier de sauvegarde invalide'); }
+    e.target.value = '';
+  };
+  $('btnReset').onclick = () => {
+    if (confirm('Effacer TOUS les jours saisis et les réglages ? Cette action est définitive.')){
+      db = {settings:{nom:'',prenom:'',entreprise:'',titre:'FRAIS DE ROUTE',mail:''}, days:{}}; save(); renderSettings(); toast('Données effacées');
+    }
+  };
+
+  // Le mail de la compta est ajouté au texte de partage s'il est rempli
+  const _share = shareOrDownload;
+  shareOrDownload = async (blob, name, type) => {
+    if (db.settings.mail && navigator.clipboard) { try { await navigator.clipboard.writeText(db.settings.mail); toast('Adresse de la compta copiée'); } catch(e){} }
+    return _share(blob, name, type);
+  };
+
+  // ---------- Démarrage ----------
+  renderDay();
+  if (!db.settings.nom && !db.settings.prenom) setTimeout(() => toast('Bienvenue ! Commencez par remplir vos infos dans Réglages'), 600);
+  if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(()=>{});
+})();
+</script>
+</body>
+</html>
