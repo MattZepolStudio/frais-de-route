@@ -95,7 +95,6 @@ public class MainActivity extends Activity {
         root.addView(web);
         root.addView(loading);
         setContentView(root);
-        showLastCrash();
 
         WebSettings s = web.getSettings();
         s.setJavaScriptEnabled(true);
@@ -145,12 +144,16 @@ public class MainActivity extends Activity {
         if (savedInstanceState != null) web.restoreState(savedInstanceState);
         else web.loadUrl(URL + monthHash(getIntent()));
 
-        ReminderReceiver.schedule(this);
+        try { ReminderReceiver.schedule(this); } catch (Exception ignored) { }
 
-        if (Build.VERSION.SDK_INT >= 33
-                && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
-            requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, REQ_NOTIF);
-        }
+        try {
+            if (Build.VERSION.SDK_INT >= 33
+                    && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+                requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, REQ_NOTIF);
+            }
+        } catch (Exception ignored) { }
+
+        showLastCrash();
     }
 
     /** Ouverture depuis une notification : affiche directement le tableau du mois concerné. */
@@ -170,10 +173,14 @@ public class MainActivity extends Activity {
     }
 
     private boolean isOnline() {
-        ConnectivityManager cm = getSystemService(ConnectivityManager.class);
-        if (cm == null) return true;
-        NetworkCapabilities nc = cm.getNetworkCapabilities(cm.getActiveNetwork());
-        return nc != null && nc.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET);
+        try {
+            ConnectivityManager cm = getSystemService(ConnectivityManager.class);
+            if (cm == null) return true;
+            NetworkCapabilities nc = cm.getNetworkCapabilities(cm.getActiveNetwork());
+            return nc != null && nc.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET);
+        } catch (Exception e) {
+            return true;
+        }
     }
 
     @Override
