@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="fond">#0B1220</color>
+    <color name="fond_icone">#FFFFFF</color>
     <style name="AppTheme" parent="@android:style/Theme.Material.NoActionBar">
         <item name="android:windowBackground">@color/fond</item>
         <item name="android:statusBarColor">#0B1220</item>
