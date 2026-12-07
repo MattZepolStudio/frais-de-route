@@ -2,6 +2,14 @@ package io.github.mattzepolstudio.fraisderoute;
 
 import android.Manifest;
 import android.app.Activity;
+import android.app.AlertDialog;
+import android.content.ClipboardManager;
+import android.graphics.Color;
+import android.view.Gravity;
+import android.view.View;
+import android.widget.FrameLayout;
+import android.widget.TextView;
+import android.widget.Toast;
 import android.content.ClipData;
 import android.content.ContentResolver;
 import android.content.ContentValues;
@@ -27,6 +35,8 @@ import android.webkit.WebViewClient;
 import androidx.core.content.FileProvider;
 
 import java.io.File;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
 import java.io.FileOutputStream;
 import java.io.OutputStream;
 
@@ -38,14 +48,54 @@ public class MainActivity extends Activity {
     private static final int REQ_NOTIF = 2;
 
     private WebView web;
+    private TextView loading;
+
+    /** Si l'appli a planté au lancement précédent, affiche l'erreur (copiable) pour la transmettre. */
+    private void showLastCrash() {
+        File f = new File(getFilesDir(), App.CRASH_FILE);
+        if (!f.exists()) return;
+        String txt;
+        try { txt = new String(Files.readAllBytes(f.toPath()), StandardCharsets.UTF_8); } catch (Exception e) { txt = e.toString(); }
+        f.delete();
+        final String report = txt;
+        new AlertDialog.Builder(this)
+                .setTitle("L'appli a rencontré une erreur")
+                .setMessage("Touchez « Copier » et envoyez le texte au développeur.\n\n" + report)
+                .setPositiveButton("Copier", (d, w) -> {
+                    ClipboardManager cm = getSystemService(ClipboardManager.class);
+                    if (cm != null) cm.setPrimaryClip(ClipData.newPlainText("Erreur Frais de route", report));
+                    Toast.makeText(this, "Erreur copiée", Toast.LENGTH_SHORT).show();
+                })
+                .setNegativeButton("Fermer", null)
+                .show();
+    }
     private ValueCallback<Uri[]> fileCallback;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        web = new WebView(this);
+        FrameLayout root = new FrameLayout(this);
+        root.setBackgroundColor(0xFF0B1220);
+        loading = new TextView(this);
+        loading.setText("Chargement de Frais de route…");
+        loading.setTextColor(0xFF9DB8E0);
+        loading.setTextSize(18);
+        loading.setGravity(Gravity.CENTER);
+        try {
+            web = new WebView(this);
+        } catch (Exception e) {
+            loading.setText("Impossible de démarrer : le composant « Android System WebView » est absent ou désactivé.\n\n"
+                    + "Ouvrez le Play Store, cherchez « Android System WebView » et mettez-le à jour / activez-le.\n\n" + e);
+            loading.setPadding(48, 48, 48, 48);
+            root.addView(loading);
+            setContentView(root);
+            return;
+        }
         web.setBackgroundColor(0xFF0B1220);
-        setContentView(web);
+        root.addView(web);
+        root.addView(loading);
+        setContentView(root);
+        showLastCrash();
 
         WebSettings s = web.getSettings();
         s.setJavaScriptEnabled(true);
@@ -62,6 +112,11 @@ public class MainActivity extends Activity {
                 if (HOST.equals(u.getHost())) return false;
                 try { startActivity(new Intent(Intent.ACTION_VIEW, u)); } catch (Exception ignored) { }
                 return true;
+            }
+
+            @Override
+            public void onPageFinished(WebView view, String url) {
+                loading.setVisibility(View.GONE);
             }
 
             @Override
@@ -103,7 +158,7 @@ public class MainActivity extends Activity {
     protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
         String m = intent.getStringExtra("month");
-        if (m != null && m.matches("\\d{4}-\\d{2}")) {
+        if (web != null && m != null && m.matches("\\d{4}-\\d{2}")) {
             int y = Integer.parseInt(m.substring(0, 4)), mo = Integer.parseInt(m.substring(5, 7));
             web.evaluateJavascript("window.fraisOpenMonth && window.fraisOpenMonth(" + y + "," + mo + ")", null);
         }
@@ -133,25 +188,25 @@ public class MainActivity extends Activity {
     @Override
     protected void onSaveInstanceState(Bundle out) {
         super.onSaveInstanceState(out);
-        web.saveState(out);
+        if (web != null) web.saveState(out);
     }
 
     @Override
     protected void onResume() {
         super.onResume();
-        web.onResume();
+        if (web != null) web.onResume();
     }
 
     @Override
     protected void onPause() {
-        web.onPause();
+        if (web != null) web.onPause();
         super.onPause();
     }
 
     @SuppressWarnings("deprecation")
     @Override
     public void onBackPressed() {
-        if (web.canGoBack()) web.goBack();
+        if (web != null && web.canGoBack()) web.goBack();
         else super.onBackPressed();
     }
 
