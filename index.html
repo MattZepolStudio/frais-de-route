@@ -254,9 +254,9 @@
 
   // ====== Informations fixées par l'entreprise (non modifiables dans l'appli) ======
   const CONFIG = {
-    entreprise: '',              // ex : 'Transports Dupont'
-    titre: 'FRAIS DE ROUTE',
-    mail: ''                     // ex : 'compta@transports-dupont.fr'
+    entreprise: 'MICHEL VOYAGES by BG TOURS',
+    titre: 'PANIERS REPAS / DECOUCHÉS',
+    mail: 'comptabilite@bgtours.fr'
   };
   // ==================================================================================
   const APP = window.AndroidApp || null;   // présent uniquement dans l'appli APK
@@ -432,8 +432,10 @@
     let yy = M;
     // Titre
     g.fillStyle=BLUE; g.fillRect(M,yy,CW,96);
-    g.fillStyle=DARK; g.font=`bold 42px ${F}`; g.textAlign='center';
-    g.fillText(`${titre} - ${MOIS[m].toUpperCase()} ${y}`, W/2, yy+50);
+    g.fillStyle=DARK; g.textAlign='center';
+    const tl = `${titre} - ${MOIS[m].toUpperCase()} ${y}`; let ts = 42;
+    do { g.font=`bold ${ts}px ${F}`; ts--; } while (ts > 26 && g.measureText(tl).width > CW-40);
+    g.fillText(tl, W/2, yy+50);
     yy += 96;
     // Sous-titre
     g.fillStyle=BLUE2; g.fillRect(M,yy,CW,62);
