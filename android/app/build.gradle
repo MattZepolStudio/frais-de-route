@@ -1,0 +1,44 @@
+plugins {
+    id 'com.android.application'
+}
+
+def keystorePassword = System.getenv('KEYSTORE_PASSWORD')
+
+android {
+    namespace 'io.github.mattzepolstudio.fraisderoute'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId 'io.github.mattzepolstudio.fraisderoute'
+        minSdk 29
+        targetSdk 34
+        versionCode((System.getenv('VERSION_CODE') ?: '1') as int)
+        versionName "2.0." + (System.getenv('VERSION_CODE') ?: '0')
+    }
+
+    signingConfigs {
+        release {
+            storeFile file('../release.p12')
+            storeType 'pkcs12'
+            storePassword keystorePassword
+            keyAlias 'fraisderoute'
+            keyPassword keystorePassword
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            if (keystorePassword) signingConfig signingConfigs.release
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    implementation 'androidx.core:core:1.13.1'
+}

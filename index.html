@@ -13,6 +13,7 @@
     --bg:#0b1220; --card:#121b2e; --card2:#18243b; --line:#24324d;
     --txt:#e8eefb; --mut:#8a9bbd; --acc:#9db8e0; --acc2:#7aa2d8;
     --ok:#7ee2a8; --okbg:#0f3d24; --warn:#ffb86b;
+    --pink:#ff8fc8; --pinkbg:#3e1532; --blue:#7cc4ff; --bluebg:#0f2d52;
   }
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
   html,body{margin:0;min-height:100%;background:var(--bg);color:var(--txt);
@@ -44,18 +45,23 @@
   .seg button{min-height:clamp(56px, 9vh, 74px);padding:6px 2px;border-radius:16px;border:2px solid var(--line);background:var(--card2);
     color:var(--txt);font-size:30px;font-weight:700;transition:all .12s}
   .seg button small{display:block;font-size:12px;font-weight:500;color:var(--mut)}
-  .seg button.sel{background:var(--okbg);border-color:var(--ok);color:var(--ok)}
-  .seg button.sel small{color:var(--ok)}
-  .seg button.sel.zero{background:#1d2a44;border-color:var(--acc2);color:var(--acc)}
-  .seg button.sel.zero small{color:var(--acc)}
+  #segP button.sel{background:var(--pinkbg);border-color:var(--pink);color:var(--pink)}
+  #segP button.sel small{color:var(--pink)}
+  #segD button.sel{background:var(--bluebg);border-color:var(--blue);color:var(--blue)}
+  #segD button.sel small{color:var(--blue)}
+  .seg button.sel.zero, #segP button.sel.zero, #segD button.sel.zero{background:#1d2a44;border-color:var(--acc2);color:var(--acc)}
+  .seg button.sel.zero small, #segP button.sel.zero small, #segD button.sel.zero small{color:var(--acc)}
   input[type=text],input[type=email]{width:100%;padding:14px;border-radius:12px;border:1px solid var(--line);
     background:var(--card2);color:var(--txt);font-size:16px;outline:none}
   input:focus{border-color:var(--acc2)}
+  input[readonly]{background:#0e1524;color:#6f7f9f;border-style:dashed}
+  .lock{font-size:12px;color:var(--mut);margin:12px 0 0}
   .saved{text-align:center;font-size:13px;color:var(--ok);height:18px;margin-top:10px;opacity:0;transition:opacity .3s}
   .saved.on{opacity:1}
   .monthsum{display:flex;gap:10px;margin-top:6px}
   .monthsum div{flex:1;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px;text-align:center}
-  .monthsum b{display:block;font-size:24px;color:var(--ok)}
+  .monthsum b{display:block;font-size:24px}
+  #sumP{color:var(--pink)} #sumD{color:var(--blue)}
   .monthsum span{font-size:12px;color:var(--mut)}
   .gotoday{display:block;margin:12px auto 0;border:0;background:none;color:var(--acc);font-size:14px;text-decoration:underline}
 
@@ -71,7 +77,9 @@
   tr.we td{background:#0f1626;color:var(--mut)}
   tr.today td{outline:none;background:#1d2a44}
   td.v{font-weight:700}
-  td.v.pos{background:var(--okbg)!important;color:var(--ok)}
+  td.v.pos.p{background:var(--pinkbg)!important;color:var(--pink)}
+  td.v.pos.d{background:var(--bluebg)!important;color:var(--blue)}
+  tfoot #tP{color:var(--pink)} tfoot #tD{color:var(--blue)}
   tfoot td{font-weight:800;background:var(--card2);color:var(--acc);border-top:2px solid var(--acc)}
   .actions{display:grid;gap:10px;margin-top:16px}
   .btn{min-height:52px;padding:8px 10px;line-height:1.2;border-radius:14px;border:0;font-size:16px;font-weight:600;
@@ -94,6 +102,20 @@
     padding:10px 16px;border-radius:12px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .3s;z-index:9;
     max-width:90%;text-align:center}
   .toast.on{opacity:1}
+  .status{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:10px;padding:10px 12px;border-radius:14px;
+    font-size:14px;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--warn);width:100%}
+  .status.sent{color:var(--ok);background:var(--okbg);border-color:#1f6b40}
+  .banner{display:none;margin-top:12px;padding:12px 14px;border-radius:14px;background:#3a2a12;color:var(--warn);
+    border:1px solid #6b4a1c;font-size:14px;line-height:1.35}
+  .banner.on{display:block}
+  .banner button{display:block;margin-top:8px;width:100%;min-height:44px;border:0;border-radius:10px;background:var(--warn);
+    color:#2a1a05;font-weight:700;font-size:15px}
+  .modal{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;align-items:center;justify-content:center;z-index:20;padding:20px}
+  .modal.on{display:flex}
+  .modal .box{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:20px;max-width:380px;width:100%}
+  .modal h3{margin:0 0 8px;font-size:18px}
+  .modal p{margin:0 0 16px;color:var(--mut);font-size:14px}
+  .modal .actions{margin-top:0}
   .preview{width:100%;margin-top:14px;border-radius:10px;border:1px solid var(--line);display:none}
 </style>
 </head>
@@ -138,6 +160,7 @@
       <input type="text" id="obs" placeholder="ex : Aéroport BDX soir" autocomplete="off">
     </div>
     <div class="saved" id="saved">✓ Enregistré</div>
+    <div class="banner" id="banner"><span id="bannerTxt"></span><button id="bannerBtn">📤 Ouvrir le tableau</button></div>
 
     <div class="monthsum">
       <div><b id="sumP">0</b><span id="sumPl">paniers ce mois</span></div>
@@ -153,6 +176,7 @@
       <div class="t" id="mLabel"></div>
       <button id="nextMonth">›</button>
     </div>
+    <button class="status" id="mStatus"></button>
     <table>
       <thead><tr><th>Date</th><th>Jour</th><th>Paniers</th><th>Découché</th><th>Obs.</th></tr></thead>
       <tbody id="mBody"></tbody>
@@ -180,11 +204,12 @@
       <label for="sPrenom">Prénom</label>
       <input type="text" id="sPrenom" data-k="prenom" autocomplete="given-name">
       <label for="sEnt">Entreprise</label>
-      <input type="text" id="sEnt" data-k="entreprise" autocomplete="organization">
+      <input type="text" id="sEnt" data-c="entreprise" readonly tabindex="-1">
       <label for="sTitre">Titre du document</label>
-      <input type="text" id="sTitre" data-k="titre" placeholder="FRAIS DE ROUTE">
-      <label for="sMail">E-mail de la compta (pour le message d'envoi)</label>
-      <input type="email" id="sMail" data-k="mail" placeholder="compta@entreprise.fr">
+      <input type="text" id="sTitre" data-c="titre" readonly tabindex="-1">
+      <label for="sMail">E-mail de la compta</label>
+      <input type="email" id="sMail" data-c="mail" readonly tabindex="-1">
+      <p class="lock">🔒 Ces informations sont définies par l'entreprise.</p>
     </div>
 
     <div class="block">
@@ -200,7 +225,7 @@
     <div class="block">
       <button class="btn danger" style="width:100%" id="btnReset">🗑️ Effacer toutes les données</button>
     </div>
-    <p class="hint">Frais de route · v1.2</p>
+    <p class="hint">Frais de route · v2.0</p>
   </section>
 </main>
 
@@ -210,6 +235,14 @@
   <button data-p="reglages"><i>⚙️</i>Réglages</button>
 </nav>
 <div class="toast" id="toast"></div>
+<div class="modal" id="modal"><div class="box">
+  <h3 id="modalT">Tableau envoyé ?</h3>
+  <p id="modalP"></p>
+  <div class="actions">
+    <button class="btn main" id="modalYes">✅ Oui, marquer comme envoyé</button>
+    <button class="btn" id="modalNo">Pas encore</button>
+  </div>
+</div></div>
 
 <script>
 (() => {
@@ -219,12 +252,34 @@
   const JC = ['Dim','Lun','Mar','Mer','Jeu','Ven','Sam'];
   const $ = id => document.getElementById(id);
 
+  // ====== Informations fixées par l'entreprise (non modifiables dans l'appli) ======
+  const CONFIG = {
+    entreprise: '',              // ex : 'Transports Dupont'
+    titre: 'FRAIS DE ROUTE',
+    mail: ''                     // ex : 'compta@transports-dupont.fr'
+  };
+  // ==================================================================================
+  const APP = window.AndroidApp || null;   // présent uniquement dans l'appli APK
+
   // ---------- Données ----------
   let db;
   try { db = JSON.parse(localStorage.getItem(KEY)) || {}; } catch(e){ db = {}; }
   db.settings = Object.assign({nom:'',prenom:'',entreprise:'',titre:'FRAIS DE ROUTE',mail:''}, db.settings||{});
   db.days = db.days || {};
-  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(db)); } catch(e){ toast('⚠️ Impossible d\'enregistrer'); } };
+  db.sent = db.sent || {};
+  // valeur fixée par l'entreprise, sinon celle déjà saisie avant le verrouillage
+  const conf = k => CONFIG[k] || db.settings[k] || (k==='titre' ? 'FRAIS DE ROUTE' : '');
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(db)); } catch(e){ toast('⚠️ Impossible d\'enregistrer'); } syncApp(); };
+  const mKey = (y,m) => `${y}-${pad(m+1)}`;
+  const monthHasData = (y,m) => Object.keys(db.days).some(k => k.startsWith(mKey(y,m)+'-'));
+  // Transmet à l'appli Android l'état des mois (pour les notifications de fin de mois)
+  function syncApp(){
+    if (!APP || !APP.syncState) return;
+    const months = {};
+    Object.keys(db.days).forEach(k => { months[k.slice(0,7)] = {data:true, sent:!!db.sent[k.slice(0,7)]}; });
+    Object.keys(db.sent).forEach(k => { months[k] = Object.assign(months[k]||{data:false}, {sent:true}); });
+    try { APP.syncState(JSON.stringify({months})); } catch(e){}
+  }
   if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(()=>{});
 
   const pad = n => String(n).padStart(2,'0');
@@ -278,7 +333,19 @@
     $('sumP').textContent = t.p; $('sumD').textContent = t.d;
     $('sumPl').textContent = `paniers en ${MOIS[d.getMonth()]}`; $('sumDl').textContent = `découchés en ${MOIS[d.getMonth()]}`;
     $('who').textContent = fullName();
+    renderBanner();
   }
+  // Rappel d'envoi : dernier jour du mois, ou mois précédent pas encore envoyé
+  let bannerTarget = null;
+  function renderBanner(){
+    const n = new Date(), y = n.getFullYear(), m = n.getMonth();
+    const py = m===0 ? y-1 : y, pm = m===0 ? 11 : m-1;
+    let txt = '';
+    if (monthHasData(py,pm) && !db.sent[mKey(py,pm)]) { txt = `⚠️ Le tableau de ${MOIS[pm]} n'a pas encore été envoyé à la compta.`; bannerTarget = {y:py,m:pm}; }
+    else if (n.getDate() === daysIn(y,m) && !db.sent[mKey(y,m)]) { txt = `📅 Dernier jour du mois : pense à envoyer ton tableau de ${MOIS[m]} à la compta.`; bannerTarget = {y,m}; }
+    $('bannerTxt').textContent = txt; $('banner').classList.toggle('on', !!txt);
+  }
+  $('bannerBtn').onclick = () => { if (bannerTarget){ viewMonth = bannerTarget; show('mois'); } };
   function selSeg(id, val){
     document.querySelectorAll('#'+id+' button').forEach(b => {
       const on = Number(b.dataset.v) === val;
@@ -315,7 +382,11 @@
   let viewMonth = {y:now.getFullYear(), m:now.getMonth()};
   function renderMonth(){
     const {y,m} = viewMonth;
-    $('mLabel').textContent = `${MOIS[m]} ${y}`;
+    const sentAt = db.sent[mKey(y,m)];
+    $('mLabel').textContent = `${sentAt ? '✅ ' : ''}${MOIS[m]} ${y}`;
+    const st = $('mStatus');
+    if (sentAt){ const d = new Date(sentAt); st.className='status sent'; st.textContent = `✅ Envoyé à la compta le ${pad(d.getDate())}/${pad(d.getMonth()+1)}/${d.getFullYear()}`; }
+    else { st.className='status'; st.textContent = '⏳ Pas encore envoyé — toucher pour cocher'; }
     const tb = $('mBody'); tb.innerHTML = '';
     const tk = todayKey();
     for (let i=1;i<=daysIn(y,m);i++){
@@ -323,13 +394,26 @@
       const tr = document.createElement('tr');
       if (we) tr.className = 'we'; if (k===tk) tr.className += ' today';
       tr.innerHTML = `<td>${pad(i)}/${pad(m+1)}</td><td>${JC[d.getDay()]}</td>`+
-        `<td class="v ${v.p?'pos':''}">${v.p||''}</td><td class="v ${v.d?'pos':''}">${v.d||''}</td><td class="obs"></td>`;
+        `<td class="v p ${v.p?'pos':''}">${v.p||''}</td><td class="v d ${v.d?'pos':''}">${v.d||''}</td><td class="obs"></td>`;
       tr.querySelector('.obs').textContent = v.o || '';
       tr.onclick = () => { viewKey = k; show('jour'); };
       tb.appendChild(tr);
     }
     const t = monthTotals(y,m); $('tP').textContent = t.p; $('tD').textContent = t.d;
     $('preview').style.display = 'none';
+  }
+  $('mStatus').onclick = () => {
+    const k = mKey(viewMonth.y, viewMonth.m);
+    if (db.sent[k]) { if (confirm(`Décocher ${MOIS[viewMonth.m]} ${viewMonth.y} (marquer comme non envoyé) ?`)) { delete db.sent[k]; save(); renderMonth(); } }
+    else askSent();
+  };
+  function askSent(){
+    const {y,m} = viewMonth;
+    $('modalT').textContent = `Tableau de ${MOIS[m]} envoyé ?`;
+    $('modalP').textContent = `Coche le mois une fois le mail parti à la compta. Tu pourras toujours le décocher.`;
+    $('modal').classList.add('on');
+    $('modalYes').onclick = () => { db.sent[mKey(y,m)] = new Date().toISOString(); save(); $('modal').classList.remove('on'); renderMonth(); toast(`${MOIS[m]} ${y} marqué comme envoyé ✓`); };
+    $('modalNo').onclick = () => $('modal').classList.remove('on');
   }
   $('prevMonth').onclick = () => { let {y,m}=viewMonth; m--; if(m<0){m=11;y--;} viewMonth={y,m}; renderMonth(); };
   $('nextMonth').onclick = () => { let {y,m}=viewMonth; m++; if(m>11){m=0;y++;} viewMonth={y,m}; renderMonth(); };
@@ -340,11 +424,11 @@
     const c = document.createElement('canvas'); c.width=W; c.height=H;
     const g = c.getContext('2d');
     const F = 'Arial, Helvetica, Roboto, sans-serif';
-    const BLUE='#9DB8E0', BLUE2='#C9D8EE', DARK='#1b2436', GRID='#9aa7bd', GREEN='#d6f0dc', GREENT='#11632f', WE='#f1f3f7';
+    const BLUE='#9DB8E0', BLUE2='#C9D8EE', DARK='#1b2436', GRID='#9aa7bd', PINK='#fbdcec', PINKT='#b0186a', SKY='#d9eafc', SKYT='#1b5aa6', WE='#f1f3f7';
     g.fillStyle='#fff'; g.fillRect(0,0,W,H);
     g.textBaseline='middle';
 
-    const titre = (db.settings.titre || 'FRAIS DE ROUTE').toUpperCase();
+    const titre = conf('titre').toUpperCase();
     let yy = M;
     // Titre
     g.fillStyle=BLUE; g.fillRect(M,yy,CW,96);
@@ -355,7 +439,7 @@
     g.fillStyle=BLUE2; g.fillRect(M,yy,CW,62);
     const parts = [];
     parts.push('Conducteur : ' + (fullName() || '—'));
-    if (db.settings.entreprise) parts.push('Entreprise : ' + db.settings.entreprise);
+    if (conf('entreprise')) parts.push('Entreprise : ' + conf('entreprise'));
     g.fillStyle=DARK; g.font=`italic 26px ${F}`;
     g.fillText(fit(g, parts.join('   |   '), CW-30), W/2, yy+32);
     yy += 62 + 24;
@@ -377,15 +461,15 @@
     for (let i=1;i<=n;i++){
       const d = new Date(y,m,i), v = getDay(`${y}-${pad(m+1)}-${pad(i)}`), we = d.getDay()===0||d.getDay()===6;
       if (we){ g.fillStyle=WE; g.fillRect(M,yy,CW,RH); }
-      if (v.p){ g.fillStyle=GREEN; g.fillRect(cols[2].x,yy,cols[2].w,RH); }
-      if (v.d){ g.fillStyle=GREEN; g.fillRect(cols[3].x,yy,cols[3].w,RH); }
+      if (v.p){ g.fillStyle=PINK; g.fillRect(cols[2].x,yy,cols[2].w,RH); }
+      if (v.d){ g.fillStyle=SKY; g.fillRect(cols[3].x,yy,cols[3].w,RH); }
       const cy = yy + RH/2 + 1;
       g.textAlign='center'; g.fillStyle = we ? '#5d6b85' : DARK;
       g.font=`23px ${F}`; g.fillText(`${pad(i)}/${pad(m+1)}/${y}`, cols[0].x+cols[0].w/2, cy);
       g.font=`${we?'bold ':''}23px ${F}`; g.fillText(JC[d.getDay()], cols[1].x+cols[1].w/2, cy);
-      g.font=`bold 25px ${F}`; g.fillStyle=GREENT;
-      if (v.p) g.fillText(String(v.p), cols[2].x+cols[2].w/2, cy);
-      if (v.d) g.fillText(String(v.d), cols[3].x+cols[3].w/2, cy);
+      g.font=`bold 25px ${F}`;
+      if (v.p){ g.fillStyle=PINKT; g.fillText(String(v.p), cols[2].x+cols[2].w/2, cy); }
+      if (v.d){ g.fillStyle=SKYT; g.fillText(String(v.d), cols[3].x+cols[3].w/2, cy); }
       if (v.o){ g.textAlign='left'; g.fillStyle=DARK; let fs=21; g.font=`${fs}px ${F}`; while (fs>15 && g.measureText(v.o).width > cols[4].w-24){ fs--; g.font=`${fs}px ${F}`; } g.fillText(fit(g, v.o, cols[4].w-24), cols[4].x+12, cy); }
       yy += RH;
       g.strokeStyle='#d5dbe6'; g.lineWidth=1; line(g, M, yy, M+CW, yy);
@@ -395,9 +479,10 @@
     g.fillStyle=BLUE; g.fillRect(M,yy,CW,TH);
     g.fillStyle=DARK; g.textAlign='center'; g.font=`bold 27px ${F}`;
     g.fillText(`TOTAL ${MOIS[m].toUpperCase()}`, M+(cols[0].w+cols[1].w)/2, yy+TH/2+1);
+    g.fillStyle=PINK; g.fillRect(cols[2].x,yy,cols[2].w,TH); g.fillStyle=SKY; g.fillRect(cols[3].x,yy,cols[3].w,TH);
     g.font=`bold 32px ${F}`;
-    g.fillText(String(t.p), cols[2].x+cols[2].w/2, yy+TH/2+1);
-    g.fillText(String(t.d), cols[3].x+cols[3].w/2, yy+TH/2+1);
+    g.fillStyle=PINKT; g.fillText(String(t.p), cols[2].x+cols[2].w/2, yy+TH/2+1);
+    g.fillStyle=SKYT; g.fillText(String(t.d), cols[3].x+cols[3].w/2, yy+TH/2+1);
     const tableBottom = yy + TH;
     // Grille verticale + cadre
     g.strokeStyle=GRID; g.lineWidth=1.5;
@@ -407,8 +492,6 @@
 
     // Pied
     yy = tableBottom + 44;
-    g.textAlign='left'; g.fillStyle=DARK; g.font=`bold 25px ${F}`;
-    g.fillText(`Paniers repas : ${t.p}     Découchés : ${t.d}`, M, yy);
     g.textAlign='right'; g.fillStyle='#6b778c'; g.font=`20px ${F}`;
     const gen = new Date();
     g.fillText(`Document généré le ${pad(gen.getDate())}/${pad(gen.getMonth()+1)}/${gen.getFullYear()}`, M+CW, yy);
@@ -446,20 +529,32 @@
     return new Blob(parts, {type:'application/pdf'});
   }
 
-  function download(blob, name){
+  const toB64 = blob => new Promise(r => { const fr = new FileReader(); fr.onload = () => r(String(fr.result).split(',')[1]); fr.readAsDataURL(blob); });
+  async function download(blob, name){
+    if (APP && APP.saveFile){
+      const where = APP.saveFile(await toB64(blob), name, blob.type || 'application/octet-stream');
+      toast(where ? `Enregistré dans ${where}` : '⚠️ Enregistrement impossible'); return !!where;
+    }
     const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 4000);
   }
+  // Renvoie true si le partage a été lancé
   async function shareOrDownload(blob, name, type){
-    const file = new File([blob], name, {type});
     const {y,m} = viewMonth, t = monthTotals(y,m);
+    const subject = `Frais de route ${MOIS[m]} ${y} - ${fullName()}`;
     const text = `Bonjour,\n\nVeuillez trouver ci-joint mes frais de route de ${MOIS[m]} ${y} : ${t.p} panier(s) repas et ${t.d} découché(s).\n\nCordialement,\n${[db.settings.prenom, db.settings.nom.toUpperCase()].filter(Boolean).join(' ')}`;
-    if (navigator.canShare && navigator.canShare({files:[file]})){
-      try { await navigator.share({files:[file], title:`Frais de route ${MOIS[m]} ${y}`, text}); return; }
-      catch(e){ if (e.name === 'AbortError') return; }
+    if (APP && APP.shareFile){
+      // L'appli Android ouvre directement le mail avec l'adresse de la compta, l'objet et la pièce jointe
+      return APP.shareFile(await toB64(blob), name, type, conf('mail'), subject, text);
     }
-    download(blob, name); toast('Fichier enregistré dans Téléchargements');
+    if (conf('mail') && navigator.clipboard) { try { await navigator.clipboard.writeText(conf('mail')); toast('Adresse de la compta copiée'); } catch(e){} }
+    const file = new File([blob], name, {type});
+    if (navigator.canShare && navigator.canShare({files:[file]})){
+      try { await navigator.share({files:[file], title:subject, text}); return true; }
+      catch(e){ if (e.name === 'AbortError') return false; }
+    }
+    await download(blob, name); return true;
   }
   function needName(){
     if (!db.settings.nom && !db.settings.prenom){ toast('Renseignez votre nom dans Réglages'); show('reglages'); return true; }
@@ -469,17 +564,18 @@
   $('btnJpg').onclick = async () => {
     if (needName()) return;
     const blob = await jpegBlob(drawSheet(viewMonth.y, viewMonth.m));
-    download(blob, fileBase()+'.jpg'); toast('Image enregistrée dans Téléchargements');
+    if (!APP) toast('Image enregistrée dans Téléchargements'); await download(blob, fileBase()+'.jpg');
   };
   $('btnPdf').onclick = async () => {
     if (needName()) return;
     const blob = await makePdf(drawSheet(viewMonth.y, viewMonth.m));
-    download(blob, fileBase()+'.pdf'); toast('PDF enregistré dans Téléchargements');
+    if (!APP) toast('PDF enregistré dans Téléchargements'); await download(blob, fileBase()+'.pdf');
   };
   $('btnShare').onclick = async () => {
     if (needName()) return;
     const blob = await makePdf(drawSheet(viewMonth.y, viewMonth.m));
-    await shareOrDownload(blob, fileBase()+'.pdf', 'application/pdf');
+    const ok = await shareOrDownload(blob, fileBase()+'.pdf', 'application/pdf');
+    if (ok && !db.sent[mKey(viewMonth.y, viewMonth.m)]) setTimeout(askSent, 600);
   };
   $('btnPreview').onclick = () => {
     const img = $('preview');
@@ -490,13 +586,14 @@
   // ---------- Réglages ----------
   function renderSettings(){
     document.querySelectorAll('#p-reglages input[data-k]').forEach(i => i.value = db.settings[i.dataset.k] || '');
+    document.querySelectorAll('#p-reglages input[data-c]').forEach(i => { i.value = conf(i.dataset.c); i.placeholder = 'Non défini'; });
   }
   document.querySelectorAll('#p-reglages input[data-k]').forEach(i => {
     i.addEventListener('input', () => { db.settings[i.dataset.k] = i.value.trim(); save(); $('who').textContent = fullName(); });
   });
   $('btnBackup').onclick = () => {
     const blob = new Blob([JSON.stringify(db, null, 1)], {type:'application/json'});
-    download(blob, `sauvegarde_frais_de_route_${todayKey()}.json`); toast('Sauvegarde exportée');
+    if (!APP) toast('Sauvegarde exportée'); download(blob, `sauvegarde_frais_de_route_${todayKey()}.json`);
   };
   $('btnRestore').onclick = () => $('fileRestore').click();
   $('fileRestore').onchange = async e => {
@@ -505,30 +602,32 @@
       const d = JSON.parse(await f.text());
       if (!d.days) throw 0;
       if (!confirm('Remplacer les données actuelles par cette sauvegarde ?')) return;
-      db = {settings:Object.assign({}, db.settings, d.settings||{}), days:d.days}; save();
+      db = {settings:Object.assign({}, db.settings, d.settings||{}), days:d.days, sent:d.sent||{}}; save();
       renderSettings(); toast('Sauvegarde importée ✓');
     } catch(err){ toast('Fichier de sauvegarde invalide'); }
     e.target.value = '';
   };
   $('btnReset').onclick = () => {
     if (confirm('Effacer TOUS les jours saisis et les réglages ? Cette action est définitive.')){
-      db = {settings:{nom:'',prenom:'',entreprise:'',titre:'FRAIS DE ROUTE',mail:''}, days:{}}; save(); renderSettings(); toast('Données effacées');
+      db = {settings:{nom:'',prenom:'',entreprise:'',titre:'FRAIS DE ROUTE',mail:''}, days:{}, sent:{}}; save(); renderSettings(); toast('Données effacées');
     }
   };
 
-  // Le mail de la compta est ajouté au texte de partage s'il est rempli
-  const _share = shareOrDownload;
-  shareOrDownload = async (blob, name, type) => {
-    if (db.settings.mail && navigator.clipboard) { try { await navigator.clipboard.writeText(db.settings.mail); toast('Adresse de la compta copiée'); } catch(e){} }
-    return _share(blob, name, type);
-  };
 
   // Réserve en bas de page exactement la hauteur de la barre de navigation
   const fitNav = () => document.documentElement.style.setProperty('--navh', document.querySelector('nav').offsetHeight + 'px');
   fitNav(); addEventListener('resize', fitNav); if (window.ResizeObserver) new ResizeObserver(fitNav).observe(document.querySelector('nav'));
 
   // ---------- Démarrage ----------
-  renderDay();
+  renderDay(); syncApp();
+  function openFromHash(){
+    const h = /^#mois(?:-(\d{4})-(\d{2}))?$/.exec(location.hash);
+    if (!h) return;
+    if (h[1]) viewMonth = {y:Number(h[1]), m:Number(h[2])-1};
+    show('mois'); history.replaceState(null, '', location.pathname);
+  }
+  openFromHash(); addEventListener('hashchange', openFromHash);
+  window.fraisOpenMonth = (y, m) => { viewMonth = {y, m:m-1}; show('mois'); };  // appelé par l'appli Android
   if (!db.settings.nom && !db.settings.prenom) setTimeout(() => toast('Bienvenue ! Commencez par remplir vos infos dans Réglages'), 600);
   if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(()=>{});
 })();
